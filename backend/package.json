@@ -1,0 +1,27 @@
+{
+  "name": "bizmitra-backend",
+  "version": "1.0.0",
+  "description": "BizMitra Secure E-commerce Backend with MongoDB Atlas and Single-Admin Authentication",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "create-admin": "node scripts/createAdmin.js",
+    "test:admin": "node scripts/testAuth.js",
+    "test:user": "node scripts/testUserAuth.js",
+    "test:profile": "node scripts/testProfileSecurity.js",
+    "test:orders": "node scripts/testCustomerOrders.js",
+    "test:wishlist": "node scripts/testCustomerWishlist.js",
+    "test:customer-security": "node scripts/testCustomerSecurity.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.4.0"
+  }
+}
