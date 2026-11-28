@@ -17,10 +17,17 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
+const configuredClientOrigins = process.env.CLIENT_URLS || process.env.CLIENT_URL;
+const CLIENT_ORIGINS = (
+  configuredClientOrigins
+  || (process.env.NODE_ENV === "production" ? "" : "http://localhost:5173")
+)
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 const isAllowedClientOrigin = (origin) => {
-  if (!origin || origin === CLIENT_URL) return true;
+  if (!origin || CLIENT_ORIGINS.includes(origin)) return true;
   if (process.env.NODE_ENV === "production") return false;
 
   try {
@@ -108,7 +115,7 @@ const startServer = async () => {
       console.log(`\n==========================================`);
       console.log(`🚀 BizMitra Backend Server Running`);
       console.log(`📡 URL: http://localhost:${PORT}`);
-      console.log(`🌐 Allowed Client: ${CLIENT_URL}`);
+      console.log(`🌐 Allowed Clients: ${CLIENT_ORIGINS.join(", ") || "none configured"}`);
       console.log(`🗄️ Database: MongoDB Atlas (bizmitra)`);
       console.log(`==========================================\n`);
     });
