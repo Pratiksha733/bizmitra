@@ -1,9 +1,7 @@
 // src/services/userApi.js
+import { API_ROOT } from "./config";
 
-const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000")
-  .trim()
-  .replace(/\/+$/, "");
-const API_BASE = `${API_ORIGIN}/api/user`;
+const API_BASE = `${API_ROOT}/api/user`;
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("bizmitra_customer_jwt");

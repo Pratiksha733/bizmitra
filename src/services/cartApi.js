@@ -1,4 +1,6 @@
-const API_BASE = "http://localhost:5000/api/cart";
+import { API_ROOT } from "./config";
+
+const API_BASE = `${API_ROOT}/api/cart`;
 
 const request = async (path = "", options = {}) => {
   const token = localStorage.getItem("bizmitra_customer_jwt");

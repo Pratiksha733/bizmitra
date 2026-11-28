@@ -17,26 +17,49 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const configuredClientOrigins = process.env.CLIENT_URLS || process.env.CLIENT_URL;
-const CLIENT_ORIGINS = (
-  configuredClientOrigins
-  || (process.env.NODE_ENV === "production" ? "" : "http://localhost:5173")
-)
+
+// Parse allowed frontend origins from FRONTEND_URL (or legacy CLIENT_URLS / CLIENT_URL)
+const rawFrontendOrigins = [
+  process.env.FRONTEND_URL,
+  process.env.CLIENT_URLS,
+  process.env.CLIENT_URL,
+]
+  .filter(Boolean)
+  .join(",");
+
+const configuredOrigins = rawFrontendOrigins
   .split(",")
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
-const isAllowedClientOrigin = (origin) => {
-  if (!origin || CLIENT_ORIGINS.includes(origin)) return true;
-  if (process.env.NODE_ENV === "production") return false;
+// Always allow http://localhost:5173 for local dev, plus any configured frontend origins
+const ALLOWED_ORIGINS = Array.from(
+  new Set(["http://localhost:5173", ...configuredOrigins])
+);
 
-  try {
-    const url = new URL(origin);
-    return url.protocol === "http:"
-      && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  } catch {
-    return false;
+const isAllowedClientOrigin = (origin) => {
+  // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
+  if (!origin) return true;
+
+  const normalizedOrigin = origin.trim().replace(/\/+$/, "");
+  if (ALLOWED_ORIGINS.includes(normalizedOrigin) || ALLOWED_ORIGINS.includes("*")) {
+    return true;
   }
+
+  // In local/development mode, allow any localhost port
+  if (process.env.NODE_ENV !== "production") {
+    try {
+      const url = new URL(origin);
+      return (
+        url.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
 };
 
 // 1. CORS Configuration
@@ -44,7 +67,7 @@ app.use(
   cors({
     origin: (origin, callback) => callback(null, isAllowedClientOrigin(origin)),
     credentials: true, // Allow cookies and authorization headers
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
@@ -115,7 +138,7 @@ const startServer = async () => {
       console.log(`\n==========================================`);
       console.log(`🚀 BizMitra Backend Server Running`);
       console.log(`📡 URL: http://localhost:${PORT}`);
-      console.log(`🌐 Allowed Clients: ${CLIENT_ORIGINS.join(", ") || "none configured"}`);
+      console.log(`🌐 Allowed Origins: ${ALLOWED_ORIGINS.join(", ")}`);
       console.log(`🗄️ Database: MongoDB Atlas (bizmitra)`);
       console.log(`==========================================\n`);
     });

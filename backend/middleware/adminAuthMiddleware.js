@@ -7,6 +7,11 @@ import { Admin } from "../models/Admin.js";
  * Rejects unauthenticated requests and customer accounts.
  */
 export const protectAdmin = async (req, res, next) => {
+  // Allow preflight OPTIONS requests to proceed to CORS handler
+  if (req.method === "OPTIONS") {
+    return next();
+  }
+
   let token = null;
 
   // 1. Check Authorization Bearer header

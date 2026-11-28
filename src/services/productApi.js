@@ -1,6 +1,7 @@
 // src/services/productApi.js
+import { API_ROOT } from "./config";
 
-const API_BASE = "http://localhost:5000/api/products";
+const API_BASE = `${API_ROOT}/api/products`;
 
 export const productApi = {
   /**

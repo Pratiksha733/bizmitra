@@ -8,6 +8,11 @@ import { User } from "../models/User.js";
  * Rejects unauthenticated requests and admin tokens.
  */
 export const protectCustomer = async (req, res, next) => {
+  // Allow preflight OPTIONS requests to proceed to CORS handler
+  if (req.method === "OPTIONS") {
+    return next();
+  }
+
   let token = null;
   const authorization = req.headers.authorization;
 

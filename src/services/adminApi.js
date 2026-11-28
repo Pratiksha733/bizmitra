@@ -1,7 +1,8 @@
 // src/services/adminApi.js
+import { API_ROOT } from "./config";
 
-const API_BASE_URL = "http://localhost:5000/api/admin";
-const HEALTH_URL = "http://localhost:5000/api/health";
+const API_BASE_URL = `${API_ROOT}/api/admin`;
+const HEALTH_URL = `${API_ROOT}/api/health`;
 
 /**
  * Helper to retrieve stored admin JWT token
