@@ -54,7 +54,7 @@ export default function HomePage() {
       <ProductGridSection
         tag="Fresh Arrivals"
         title="Recently Added Products"
-        description="Explore the latest additions to our expanding catalogue of lifestyle, tech and essentials."
+        description="Explore the latest additions to our expanding catalogue of handmade accessories and everyday essentials."
         products={recentlyAddedProducts}
         viewAllUrl="/shop?filter=new"
         viewAllText="View All New Arrivals"

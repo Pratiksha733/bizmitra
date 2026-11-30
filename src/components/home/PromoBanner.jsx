@@ -106,7 +106,7 @@ export default function PromoBanner() {
                   marginBottom: "0.85rem"
                 }}
               >
-                Save Flat 20% Extra On Premium Home & Tech
+                Save Flat 20% Extra On Handmade Accessories & Essentials
               </h2>
 
               <p style={{ color: "var(--blush-pink)", fontSize: "0.98rem", marginBottom: "1.75rem", maxWidth: "480px" }}>

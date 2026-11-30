@@ -529,7 +529,11 @@ export const ShopProvider = ({ children }) => {
   // Calculations
   const cartSubtotal = userId
     ? (cartOwnerId === userId ? serverCartTotal : 0)
-    : visibleCart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+    : visibleCart.reduce((acc, item) => (
+      item.product?.isActive === false
+        ? acc
+        : acc + (item.subtotal ?? item.product.price * item.quantity)
+    ), 0);
   const cartCount = visibleCart.reduce((acc, item) => acc + item.quantity, 0);
 
   // Apply Coupon

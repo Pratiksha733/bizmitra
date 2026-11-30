@@ -14,6 +14,7 @@ export const getCheckoutSummary = async (req, res) => {
 
     const products = await Product.find({
       id: { $in: cart.items.map((item) => item.productId) },
+      isActive: { $ne: false },
     }).lean();
     const productsById = new Map(products.map((product) => [product.id, product]));
     const unavailableItems = [];

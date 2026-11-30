@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { Order, ORDER_STATUSES } from "../models/Order.js";
 import { Product } from "../models/Product.js";
 import { User } from "../models/User.js";
+import { CATEGORIES } from "../../src/data/products.js";
 
 const REVENUE_MATCH = {
   paymentStatus: "Paid",
@@ -86,32 +87,37 @@ const getOrderAggregates = async (customerIds) => {
   return new Map(aggregates.map((item) => [String(item._id), item]));
 };
 
-const getCategoriesWithCounts = async () => Product.aggregate([
-  {
-    $match: {
-      category: { $type: "string", $ne: "" },
+const CATEGORY_NAMES = CATEGORIES.map((category) => category.name);
+
+const getCategoriesWithCounts = async () => {
+  const counts = await Product.aggregate([
+    {
+      $match: {
+        isActive: { $ne: false },
+        category: { $in: CATEGORY_NAMES },
+      },
     },
-  },
-  {
-    $group: {
-      _id: "$category",
-      productCount: { $sum: 1 },
+    {
+      $group: {
+        _id: "$category",
+        productCount: { $sum: 1 },
+      },
     },
-  },
-  { $sort: { _id: 1 } },
-  {
-    $project: {
-      _id: 0,
-      name: "$_id",
-      productCount: 1,
-    },
-  },
-]);
+  ]);
+  const countMap = new Map(counts.map(({ _id, productCount }) => [_id, productCount]));
+  return CATEGORIES.map((category) => ({
+    name: category.name,
+    productCount: countMap.get(category.name) || 0,
+  }));
+};
 
 export const getAdminDashboard = async (_req, res) => {
   try {
     const [totalProducts, totalCustomers, totalOrders, revenueRows, categories, recentOrders] = await Promise.all([
-      Product.countDocuments(),
+      Product.countDocuments({
+        isActive: { $ne: false },
+        category: { $in: CATEGORY_NAMES },
+      }),
       User.countDocuments({ role: "customer" }),
       Order.countDocuments(),
       Order.aggregate([
@@ -225,7 +231,10 @@ export const getAdminProducts = async (req, res) => {
     return res.status(400).json({ success: false, message: "Invalid product search or pagination parameters." });
   }
 
-  const query = {};
+  const query = {
+    isActive: { $ne: false },
+    category: { $in: CATEGORY_NAMES },
+  };
   if (search) {
     const expression = new RegExp(escapeRegex(search), "i");
     query.$or = [{ name: expression }, { category: expression }];
@@ -234,7 +243,12 @@ export const getAdminProducts = async (req, res) => {
     if (typeof req.query.category !== "string" || req.query.category.length > 80) {
       return res.status(400).json({ success: false, message: "Invalid product category." });
     }
-    if (req.query.category.trim()) query.category = req.query.category.trim();
+    if (req.query.category.trim()) {
+      const selectedCategory = CATEGORIES.find(
+        (category) => category.name.toLowerCase() === req.query.category.trim().toLowerCase(),
+      );
+      query.category = selectedCategory ? selectedCategory.name : { $in: [] };
+    }
   }
 
   try {
@@ -276,8 +290,12 @@ const normalizeProductInput = (body, existing = {}) => {
     return { error: "Product name must be between 2 and 200 characters." };
   }
   if (typeof category !== "string" || category.trim().length < 1 || category.trim().length > 80) {
-    return { error: "Product category must be between 1 and 80 characters." };
+    return { error: "Select a valid product category." };
   }
+  const selectedCategory = CATEGORIES.find(
+    (item) => item.name.toLowerCase() === category.trim().toLowerCase(),
+  );
+  if (!selectedCategory) return { error: "Select a valid product category." };
   if (typeof description !== "string" || description.trim().length < 1 || description.trim().length > 10000) {
     return { error: "Product description is required and must be at most 10,000 characters." };
   }
@@ -336,7 +354,7 @@ const normalizeProductInput = (body, existing = {}) => {
   return {
     value: {
       name: name.trim(),
-      category: category.trim(),
+      category: selectedCategory.name,
       description: description.trim(),
       image: image.trim(),
       images: [image],
@@ -378,7 +396,11 @@ export const updateAdminProduct = async (req, res) => {
   }
 
   try {
-    const existingDocument = await Product.findOne({ id: productId });
+    const existingDocument = await Product.findOne({
+      id: productId,
+      isActive: { $ne: false },
+      category: { $in: CATEGORY_NAMES },
+    });
     if (!existingDocument) return res.status(404).json({ success: false, message: "Product not found." });
     const existing = existingDocument.toObject({ flattenMaps: true });
     const parsed = normalizeProductInput(req.body, existing);

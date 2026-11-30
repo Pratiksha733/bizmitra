@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { Product } from "../models/Product.js";
 import { CATEGORIES } from "../../src/data/products.js";
 
+const CATEGORY_NAMES = CATEGORIES.map((category) => category.name);
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -23,7 +24,10 @@ export const getProducts = async (req, res) => {
       limit,
     } = req.query;
 
-    const query = {};
+    const query = {
+      isActive: { $ne: false },
+      category: { $in: CATEGORY_NAMES },
+    };
 
     if (search !== undefined && (typeof search !== "string" || search.length > 100)) {
       return res.status(400).json({ success: false, message: "Search text must be at most 100 characters." });
@@ -42,7 +46,12 @@ export const getProducts = async (req, res) => {
 
     // 2. Category Filter
     if (category && category.trim() && category.toLowerCase() !== "all") {
-      query.category = new RegExp(`^${escapeRegex(category.trim())}$`, "i");
+      const selectedCategory = CATEGORIES.find(
+        (item) => item.name.toLowerCase() === category.trim().toLowerCase(),
+      );
+      query.category = selectedCategory
+        ? new RegExp(`^${escapeRegex(selectedCategory.name)}$`, "i")
+        : { $in: [] };
     }
 
     // 3. Price Filter
@@ -142,6 +151,12 @@ export const getCategories = async (req, res) => {
     // Calculate live counts per category from the database
     const categoryCounts = await Product.aggregate([
       {
+        $match: {
+          isActive: { $ne: false },
+          category: { $in: CATEGORY_NAMES },
+        },
+      },
+      {
         $group: {
           _id: { $toLower: "$category" },
           count: { $sum: 1 },
@@ -156,7 +171,7 @@ export const getCategories = async (req, res) => {
 
     const categories = CATEGORIES.map((cat) => ({
       ...cat,
-      itemCount: countMap[cat.name.toLowerCase()] || cat.itemCount,
+      itemCount: countMap[cat.name.toLowerCase()] || 0,
     }));
 
     return res.status(200).json({
@@ -190,7 +205,11 @@ export const getProductById = async (req, res) => {
       return res.status(400).json({ success: false, message: "Product ID is invalid." });
     }
 
-    const product = await Product.findOne(query).lean();
+    const product = await Product.findOne({
+      ...query,
+      isActive: { $ne: false },
+      category: { $in: CATEGORY_NAMES },
+    }).lean();
 
     if (!product) {
       return res.status(404).json({

@@ -19,7 +19,7 @@ dotenv.config({ path: path.join(__dirname, "../.env") });
 const jwtSecret = process.env.JWT_SECRET;
 const fixtureIdA = new mongoose.Types.ObjectId();
 const fixtureIdB = new mongoose.Types.ObjectId();
-const productIds = Array.from({ length: 4 }, () => crypto.randomInt(1000000000, 2000000000));
+const productIds = Array.from({ length: 5 }, () => crypto.randomInt(1000000000, 2000000000));
 const fixtureTag = `${process.pid}-${crypto.randomBytes(6).toString("hex")}`;
 let passed = 0;
 let server;
@@ -33,7 +33,7 @@ const check = (condition, name) => {
 const makeProduct = (id, name, inStock = true, stockCount = 8) => ({
   id,
   name,
-  category: "Wishlist Test",
+  category: "Accessories",
   price: 250,
   originalPrice: 300,
   image: `https://example.com/${id}.jpg`,
@@ -78,6 +78,7 @@ const run = async () => {
       makeProduct(productIds[1], "Wishlist Test Product B"),
       makeProduct(productIds[2], "Wishlist Test Out of Stock Product", false, 0),
       makeProduct(productIds[3], "Wishlist Test Deleted Product"),
+      makeProduct(productIds[4], "Wishlist Test Archived Product"),
     ]);
 
     const app = express();
@@ -200,6 +201,23 @@ const run = async () => {
     });
     check(unavailableCartAdd.response.status === 409,
       "An out-of-stock wishlist product cannot be moved into the cart");
+
+    await requestJson(cartUrl, `/items/${productIds[0]}`, tokenA, { method: "DELETE" });
+    await requestJson(cartUrl, "/items", tokenA, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productId: productIds[4], quantity: 1 }),
+    });
+    await Product.updateOne({ id: productIds[4] }, { $set: { isActive: false } });
+    const archivedCart = await requestJson(cartUrl, "", tokenA);
+    const archivedCartItem = archivedCart.data.cart.items.find((item) => item.product.id === productIds[4]);
+    check(archivedCartItem?.product.isActive === false && archivedCartItem.subtotal === 0,
+      "Archived products remain visible in existing carts as unavailable and are excluded from totals");
+    const removeArchivedProduct = await requestJson(cartUrl, `/items/${productIds[4]}`, tokenA, {
+      method: "DELETE",
+    });
+    check(removeArchivedProduct.response.ok && removeArchivedProduct.data.cart.items.length === 0,
+      "Customers can remove archived products from existing carts");
 
     const unauthenticated = await requestJson(baseUrl, "");
     check(unauthenticated.response.status === 401, "Unauthenticated wishlist access is rejected");

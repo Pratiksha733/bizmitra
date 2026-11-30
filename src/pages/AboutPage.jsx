@@ -49,7 +49,7 @@ export default function AboutPage() {
             Empowering Modern Commerce Across India
           </h1>
           <p style={{ fontSize: "1.1rem", color: "#E8C5CA", lineHeight: 1.6 }}>
-            At <strong>BizMitra</strong>, we live by a singular promise: <em>Everything You Need, All in One Place.</em> We bring together certified electronics, fashion trends, premium home appliances, and daily essentials under one trusted digital roof.
+            At <strong>BizMitra</strong>, we live by a singular promise: <em>Everything You Need, All in One Place.</em> We bring together independent collections, fashion and handmade accessories under one trusted digital roof.
           </p>
         </div>
       </section>

@@ -170,8 +170,10 @@ export default function AdminProductManagement() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "0.85rem" }}>
             <label style={{ display: "grid", gap: "0.35rem" }}>Product name<input required minLength={2} maxLength={200} style={fieldStyle} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
             <label style={{ display: "grid", gap: "0.35rem" }}>Category
-              <input required list="admin-product-category-options" style={fieldStyle} value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} />
-              <datalist id="admin-product-category-options">{categories.map((category) => <option key={category.name} value={category.name} />)}</datalist>
+              <select required style={fieldStyle} value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
+                <option value="" disabled>Select a category</option>
+                {categories.map((category) => <option key={category.name} value={category.name}>{category.name}</option>)}
+              </select>
             </label>
             <label style={{ display: "grid", gap: "0.35rem" }}>Selling price (₹)<input required type="number" min="0" step="0.01" style={fieldStyle} value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} /></label>
             <label style={{ display: "grid", gap: "0.35rem" }}>Original price (₹)<input type="number" min="0" step="0.01" style={fieldStyle} value={form.originalPrice} onChange={(event) => setForm({ ...form, originalPrice: event.target.value })} /></label>

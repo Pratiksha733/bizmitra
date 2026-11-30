@@ -17,6 +17,7 @@ export default function CartPage() {
     removeFromCart,
     clearCart,
   } = useShop();
+  const hasUnavailableItems = cart.some((item) => item.product?.isActive === false);
 
   const handleQuantityChange = (productId, delta) => {
     updateQuantity(productId, delta);
@@ -75,7 +76,8 @@ export default function CartPage() {
               {cart.map((item) => {
                 const product = item.product;
                 const productId = product.id;
-                const stockCount = Number.isFinite(product.stockCount) ? product.stockCount : Infinity;
+                const productAvailable = product.isActive !== false;
+                const stockCount = productAvailable && Number.isFinite(product.stockCount) ? product.stockCount : 0;
                 return (
                   <article className="cart-item-row" key={productId}>
                     <div className="cart-product">
@@ -83,10 +85,11 @@ export default function CartPage() {
                         <img src={product.image} alt={product.name} />
                       </Link>
                       <div className="cart-product-details">
-                        <span className="cart-product-category">{product.category}</span>
+                        <span className="cart-product-category">{productAvailable ? product.category : "Unavailable"}</span>
                         <Link to={`/product/${productId}`} className="cart-product-name">
                           {product.name}
                         </Link>
+                        {!productAvailable && <span className="cart-product-unavailable">No longer available. Remove this item before checkout.</span>}
                       </div>
                     </div>
 
@@ -101,7 +104,7 @@ export default function CartPage() {
                         <button
                           type="button"
                           onClick={() => handleQuantityChange(productId, -1)}
-                          disabled={item.quantity <= 1}
+                          disabled={!productAvailable || item.quantity <= 1}
                           aria-label={`Decrease ${product.name} quantity`}
                         >
                           <Minus size={14} />
@@ -110,7 +113,7 @@ export default function CartPage() {
                         <button
                           type="button"
                           onClick={() => handleQuantityChange(productId, 1)}
-                          disabled={item.quantity >= stockCount}
+                          disabled={!productAvailable || item.quantity >= stockCount}
                           aria-label={`Increase ${product.name} quantity`}
                         >
                           <Plus size={14} />
@@ -154,8 +157,15 @@ export default function CartPage() {
                 <span>Total ({cartCount} items)</span>
                 <strong>₹{formatPrice(cartSubtotal)}</strong>
               </div>
-              <p>Prices and totals are based on current product information.</p>
-              <Link to="/checkout" className="btn btn-primary cart-summary-button">
+              <p>{hasUnavailableItems ? "Remove unavailable products before continuing to checkout." : "Prices and totals are based on current product information."}</p>
+              <Link
+                to="/checkout"
+                aria-disabled={hasUnavailableItems}
+                onClick={(event) => {
+                  if (hasUnavailableItems) event.preventDefault();
+                }}
+                className="btn btn-primary cart-summary-button"
+              >
                 Proceed to Checkout
                 <ArrowRight size={17} />
               </Link>
@@ -185,6 +195,7 @@ export default function CartPage() {
         .cart-product-details { min-width: 0; }
         .cart-product-category { display: block; overflow: hidden; color: var(--text-muted); font-size: .7rem; font-weight: 700; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
         .cart-product-name { display: block; margin-top: 3px; color: var(--text-main); font-size: .9rem; font-weight: 700; line-height: 1.35; }
+        .cart-product-unavailable { display: block; margin-top: .25rem; color: #b91c1c; font-size: .75rem; }
         .cart-unit-price, .cart-quantity, .cart-item-subtotal { text-align: center; font-size: .9rem; font-weight: 600; }
         .cart-item-subtotal { color: var(--primary); font-weight: 800; text-align: right; }
         .cart-quantity-control { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-main); }
@@ -203,6 +214,7 @@ export default function CartPage() {
         .cart-summary-total strong { color: var(--primary); font-size: 1.1rem; }
         .cart-summary p { margin: 1rem 0 1.25rem; color: var(--text-muted); font-size: .8rem; line-height: 1.5; }
         .cart-summary-button { width: 100%; justify-content: center; }
+        .cart-summary-button[aria-disabled="true"] { cursor: not-allowed; opacity: .55; }
         .cart-empty { max-width: 560px; margin: 2rem auto; padding: 4rem 2rem; text-align: center; }
         .cart-empty-icon { display: grid; width: 76px; height: 76px; margin: 0 auto 1.25rem; place-items: center; border-radius: 50%; background: var(--primary-subtle); color: var(--primary); }
         .cart-empty h2 { margin-bottom: .5rem; color: var(--primary); font-size: 1.4rem; font-weight: 800; }

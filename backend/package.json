@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
+    "migrate:catalog-categories": "node scripts/archiveRemovedCategories.js",
     "create-admin": "node scripts/createAdmin.js",
     "test:admin": "node scripts/testAuth.js",
     "test:user": "node scripts/testUserAuth.js",

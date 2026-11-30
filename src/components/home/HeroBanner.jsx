@@ -81,9 +81,9 @@ export default function HeroBanner() {
                 marginBottom: "1rem"
               }}
             >
-              Everything You Need, <br />
+              Where Creativity <br />
               <span style={{ color: "var(--deep-burgundy)" }}>
-                All in One Place.
+                Meets Craftsmanship.
               </span>
             </h1>
 
@@ -96,7 +96,7 @@ export default function HeroBanner() {
                 maxWidth: "520px"
               }}
             >
-              Discover certified electronics, fashion trends, premium home appliances, gourmet foods, and stationery — curated for unmatched quality and doorstep convenience.
+              Discover unique handmade creations, artistic paintings, beautiful candles, accessories, and thoughtfully crafted products that make every moment special.
             </p>
 
             {/* CTAs */}
@@ -197,19 +197,19 @@ export default function HeroBanner() {
                       Featured Deal of the Day
                     </span>
                     <h3 style={{ fontSize: "0.95rem", color: "#fff", fontWeight: 700 }}>
-                      AuraPro ANC Headphones
+                      Handmade Kundan Pearl Necklace Set
                     </h3>
                     <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "2px" }}>
                       <span style={{ fontWeight: 800, color: "var(--soft-rose)", fontSize: "1.1rem" }}>
-                        ₹3,499
+                        ₹1,899
                       </span>
                       <span style={{ textDecoration: "line-through", color: "var(--soft-rose)", fontSize: "0.82rem" }}>
-                        ₹5,999
+                        ₹2,499
                       </span>
                     </div>
                   </div>
 
-                  <Link to="/product/1" className="btn btn-accent btn-sm">
+                  <Link to="/product/25" className="btn btn-accent btn-sm">
                     View Deal
                   </Link>
                 </div>

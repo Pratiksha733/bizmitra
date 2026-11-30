@@ -1,5 +1,8 @@
 import { Product } from "../models/Product.js";
 import { Wishlist } from "../models/Wishlist.js";
+import { CATEGORIES } from "../../src/data/products.js";
+
+const CATEGORY_NAMES = new Set(CATEGORIES.map((category) => category.name));
 
 const parseProductId = (value) => {
   if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return value;
@@ -30,7 +33,10 @@ const serializeWishlist = async (wishlist) => {
   const savedItems = wishlist.items || [];
   const productIds = savedItems.map((item) => item.productId);
   const products = productIds.length
-    ? await Product.find({ id: { $in: productIds } }).lean()
+    ? await Product.find({
+      id: { $in: productIds },
+      isActive: { $ne: false },
+    }).lean()
     : [];
   const productsById = new Map(products.map((product) => [product.id, product]));
 
@@ -44,7 +50,7 @@ const serializeWishlist = async (wishlist) => {
       image: product?.image || item.productImage || "",
       price: product?.price ?? item.productPrice,
       originalPrice: product?.originalPrice ?? item.productOriginalPrice ?? null,
-      category: product?.category || item.productCategory || "",
+      category: product?.category || (CATEGORY_NAMES.has(item.productCategory) ? item.productCategory : ""),
       inStock: available,
       stockCount: product?.stockCount ?? 0,
       available,
@@ -86,7 +92,7 @@ export const addWishlistItem = async (req, res) => {
   }
 
   try {
-    const product = await Product.findOne({ id: productId }).lean();
+    const product = await Product.findOne({ id: productId, isActive: { $ne: false } }).lean();
     if (!product) {
       return res.status(404).json({
         success: false,

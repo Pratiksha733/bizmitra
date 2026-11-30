@@ -171,6 +171,7 @@ export const placeCustomerOrder = async (req, res) => {
       const quantities = getCartQuantities(cart);
       const products = await Product.find({
         id: { $in: [...quantities.keys()] },
+        isActive: { $ne: false },
       }).session(session).lean();
       const productsById = new Map(products.map((product) => [product.id, product]));
       const unavailableItems = [];
@@ -233,6 +234,7 @@ export const placeCustomerOrder = async (req, res) => {
         const stockUpdate = await Product.updateOne(
           {
             id: productId,
+            isActive: { $ne: false },
             inStock: true,
             stockCount: { $gte: quantity },
           },

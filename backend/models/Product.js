@@ -1,5 +1,6 @@
 // backend/models/Product.js
 import mongoose from "mongoose";
+import { CATEGORIES } from "../../src/data/products.js";
 
 const productSchema = new mongoose.Schema(
   {
@@ -19,6 +20,12 @@ const productSchema = new mongoose.Schema(
       type: String,
       required: [true, "Category is required"],
       trim: true,
+      enum: CATEGORIES.map((category) => category.name),
+      index: true,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
       index: true,
     },
     price: {

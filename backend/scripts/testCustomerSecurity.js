@@ -55,7 +55,7 @@ const call = async (baseUrl, path, { token, authorization, method = "GET", body 
 const makeProduct = (id, name, inStock = true, stockCount = 8) => ({
   id,
   name,
-  category: "Security Test",
+  category: "Accessories",
   price: 125.5,
   originalPrice: 150,
   image: `https://example.com/${id}.jpg`,

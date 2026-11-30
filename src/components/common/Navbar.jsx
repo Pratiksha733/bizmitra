@@ -111,7 +111,7 @@ export default function Navbar() {
                 <input
                   type="text"
                   className="search-input"
-                  placeholder="Search products, brands, electronics, fashion..."
+                  placeholder="Search products, brands, handmade accessories..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   onFocus={() => searchTerm.trim().length > 1 && setIsSearching(true)}

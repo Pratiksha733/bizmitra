@@ -2,12 +2,10 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { 
-  Laptop, 
   Shirt, 
-  Utensils, 
   Sparkles, 
   ShoppingBasket, 
-  Watch, 
+  Gem,
   BookOpen, 
   ArrowRight,
   CheckCircle2
@@ -16,12 +14,10 @@ import { CATEGORIES as FALLBACK_CATEGORIES, PRODUCTS as FALLBACK_PRODUCTS } from
 import { useProducts } from "../context/ProductContext";
 
 const ICON_MAP = {
-  Laptop,
   Shirt,
-  Utensils,
   Sparkles,
   ShoppingBasket,
-  Watch,
+  Gem,
   BookOpen
 };
 
@@ -46,7 +42,7 @@ export default function CategoriesPage() {
             Explore All Categories
           </h1>
           <p style={{ color: "var(--text-muted)", fontSize: "1rem", maxWidth: "620px", margin: "0 auto" }}>
-            From high-performance electronics to designer fashion and organic kitchen staples, discover certified commercial-grade essentials for every part of your day.
+            Explore thoughtful everyday essentials, artisan-made accessories and independent collections from BizMitra.
           </p>
         </div>
 
@@ -124,7 +120,7 @@ export default function CategoriesPage() {
                         {cat.name}
                       </h3>
                       <span style={{ fontSize: "0.78rem", color: "var(--accent)", fontWeight: 700 }}>
-                        {cat.itemCount}+ Products Listed
+                        {categoryProducts.length} Products Listed
                       </span>
                     </div>
                   </div>

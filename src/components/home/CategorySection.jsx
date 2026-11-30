@@ -2,12 +2,10 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { 
-  Laptop, 
   Shirt, 
-  Utensils, 
   Sparkles, 
   ShoppingBasket, 
-  Watch, 
+  Gem,
   BookOpen, 
   ArrowRight 
 } from "lucide-react";
@@ -16,17 +14,15 @@ import { useProducts } from "../../context/ProductContext";
 
 // Map string icon names to Lucide icon components
 const ICON_MAP = {
-  Laptop: Laptop,
-  Shirt: Shirt,
-  Utensils: Utensils,
-  Sparkles: Sparkles,
-  ShoppingBasket: ShoppingBasket,
-  Watch: Watch,
-  BookOpen: BookOpen
+  Shirt,
+  Sparkles,
+  ShoppingBasket,
+  Gem,
+  BookOpen
 };
 
 export default function CategorySection() {
-  const { categories } = useProducts();
+  const { categories, products } = useProducts();
   const displayCategories = categories && categories.length > 0 ? categories : FALLBACK_CATEGORIES;
 
   return (
@@ -122,7 +118,7 @@ export default function CategorySection() {
                     color: "var(--text-muted)"
                   }}
                 >
-                  {cat.itemCount}+ Products
+                  {products.filter((product) => product.category?.toLowerCase() === cat.name.toLowerCase()).length} Products
                 </span>
               </Link>
             );

@@ -28,7 +28,7 @@ const serializeCart = async (cart) => {
     return [{
       product,
       quantity: item.quantity,
-      subtotal: product.price * item.quantity,
+      subtotal: product.isActive === false ? 0 : product.price * item.quantity,
     }];
   });
 
@@ -49,7 +49,7 @@ const parsePositiveInteger = (value) => {
 };
 
 const getAvailableProduct = async (productId) => {
-  const product = await Product.findOne({ id: productId });
+  const product = await Product.findOne({ id: productId, isActive: { $ne: false } });
   if (!product) return { error: "Product not found.", status: 404 };
   if (!product.inStock || product.stockCount < 1) {
     return { error: "This product is out of stock.", status: 409 };
@@ -154,7 +154,10 @@ export const mergeGuestCart = async (req, res) => {
       quantities.set(productId, combinedQuantity);
     }
 
-    const products = await Product.find({ id: { $in: [...quantities.keys()] } });
+    const products = await Product.find({
+      id: { $in: [...quantities.keys()] },
+      isActive: { $ne: false },
+    });
     const productsById = new Map(products.map((product) => [product.id, product]));
     const cart = await getOrCreateCart(req.user._id);
 
@@ -216,7 +219,7 @@ export const setCartItemQuantity = async (req, res) => {
       });
     }
 
-    const product = await Product.findOne({ id: productId });
+    const product = await Product.findOne({ id: productId, isActive: { $ne: false } });
     if (!product) {
       return res.status(404).json({ success: false, message: "Product not found." });
     }

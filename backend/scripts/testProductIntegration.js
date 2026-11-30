@@ -8,6 +8,7 @@ import http from "http";
 import { connectDB } from "../config/db.js";
 import { seedProductsIfEmpty } from "./seedProducts.js";
 import productRoutes from "../routes/productRoutes.js";
+import { CATEGORIES } from "../../src/data/products.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,7 +58,7 @@ async function runTests() {
     if (allRes.status !== 200 || !allRes.data.success || !Array.isArray(allRes.data.products)) {
       throw new Error(`Failed to fetch all products: ${JSON.stringify(allRes)}`);
     }
-    console.log(`   ✅ Fetched ${allRes.data.products.length} products. Total count: ${allRes.data.total}`);
+    console.log(`   ✅ Fetched ${allRes.data.products.length} products. Total count: ${allRes.data.count}`);
     const sampleProduct = allRes.data.products[0];
     console.log(`   Sample product: ID=${sampleProduct.id}, Name="${sampleProduct.name}", Price=₹${sampleProduct.price}, Category="${sampleProduct.category}"`);
 
@@ -71,31 +72,31 @@ async function runTests() {
     console.log("   ✅ All required product fields present (price, description, category, image, inStock).");
 
     // 5. Test Search Filter
-    console.log("\n5️⃣ Testing GET /api/products?search=wireless...");
-    const searchRes = await fetchApi(`${baseUrl}?search=wireless`);
+    console.log("\n5️⃣ Testing GET /api/products?search=handmade...");
+    const searchRes = await fetchApi(`${baseUrl}?search=handmade`);
     if (searchRes.status !== 200 || !searchRes.data.success) {
       throw new Error(`Search failed: ${JSON.stringify(searchRes)}`);
     }
-    console.log(`   ✅ Search for 'wireless' returned ${searchRes.data.count} products.`);
-    for (const p of searchRes.data.products) {
-      const match = (p.name + p.description + p.category).toLowerCase().includes("wireless");
-      if (!match) {
-        console.warn(`   ⚠️ Warning: Product '${p.name}' matched query without literal 'wireless'`);
-      }
+    if (!searchRes.data.products.some((product) => product.category === "Accessories")) {
+      throw new Error("Handmade search did not return any Accessories products.");
     }
+    console.log(`   ✅ Search for 'handmade' returned ${searchRes.data.count} accessory products.`);
 
     // 6. Test Category Filter
-    console.log("\n6️⃣ Testing GET /api/products?category=Electronics...");
-    const catRes = await fetchApi(`${baseUrl}?category=Electronics`);
+    console.log("\n6️⃣ Testing GET /api/products?category=Accessories...");
+    const catRes = await fetchApi(`${baseUrl}?category=Accessories`);
     if (catRes.status !== 200 || !catRes.data.success) {
       throw new Error(`Category filter failed: ${JSON.stringify(catRes)}`);
     }
-    console.log(`   ✅ Category 'Electronics' returned ${catRes.data.count} products.`);
-    const invalidCat = catRes.data.products.find(p => p.category.toLowerCase() !== "electronics");
+    console.log(`   ✅ Category 'Accessories' returned ${catRes.data.count} products.`);
+    const invalidCat = catRes.data.products.find((product) => product.category !== "Accessories");
     if (invalidCat) {
-      throw new Error(`Non-Electronics product found: ${invalidCat.name} (${invalidCat.category})`);
+      throw new Error(`Non-Accessories product found: ${invalidCat.name} (${invalidCat.category})`);
     }
-    console.log("   ✅ All returned products strictly match category 'Electronics'.");
+    if (!catRes.data.products.some((product) => product.name.toLowerCase().includes("handmade"))) {
+      throw new Error("Accessories category is missing handmade products.");
+    }
+    console.log("   ✅ Accessories filtering includes handmade products.");
 
     // 7. Test Price Filter & Sorting
     console.log("\n7️⃣ Testing GET /api/products?maxPrice=3000&sort=price-low...");
@@ -118,9 +119,9 @@ async function runTests() {
 
     // 8. Test Single Product by numeric ID and by _id
     console.log("\n8️⃣ Testing GET /api/products/:id (numeric and _id)...");
-    const numericRes = await fetchApi(`${baseUrl}/1`);
-    if (numericRes.status !== 200 || !numericRes.data.success || numericRes.data.product.id !== 1) {
-      throw new Error(`Failed to retrieve product by numeric ID 1: ${JSON.stringify(numericRes)}`);
+    const numericRes = await fetchApi(`${baseUrl}/${sampleProduct.id}`);
+    if (numericRes.status !== 200 || !numericRes.data.success || numericRes.data.product.id !== sampleProduct.id) {
+      throw new Error(`Failed to retrieve product by numeric ID ${sampleProduct.id}: ${JSON.stringify(numericRes)}`);
     }
     console.log(`   ✅ Numeric ID lookup succeeded: "${numericRes.data.product.name}"`);
 
@@ -146,6 +147,13 @@ async function runTests() {
     }
     console.log(`   ✅ Fetched ${categoriesRes.data.categories.length} categories with dynamic item counts:`);
     for (const cat of categoriesRes.data.categories) {
+      if (!CATEGORIES.some((category) => category.name === cat.name)) {
+        throw new Error(`Unexpected category returned: ${cat.name}`);
+      }
+      const liveCount = allRes.data.products.filter((product) => product.category === cat.name).length;
+      if (cat.itemCount !== liveCount) {
+        throw new Error(`Category count for ${cat.name} should be ${liveCount}, got ${cat.itemCount}.`);
+      }
       console.log(`      - ${cat.name}: ${cat.itemCount} items`);
     }
 
@@ -161,7 +169,7 @@ async function runTests() {
     }
     console.log(`   ✅ POST /api/products rejected with 405 Method Not Allowed (${postRes.data.message})`);
 
-    const deleteRes = await fetchApi(`${baseUrl}/1`, { method: "DELETE" });
+    const deleteRes = await fetchApi(`${baseUrl}/${sampleProduct.id}`, { method: "DELETE" });
     if (deleteRes.status !== 405) {
       throw new Error(`Security violation: DELETE returned status ${deleteRes.status} instead of 405!`);
     }
