@@ -1,4 +1,5 @@
 // backend/controllers/adminAuthController.js
+import { createHash, timingSafeEqual } from "crypto";
 import jwt from "jsonwebtoken";
 import { Admin } from "../models/Admin.js";
 
@@ -210,6 +211,111 @@ export const loginAdmin = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Server error during admin login: " + error.message,
+    });
+  }
+};
+
+/**
+ * @route   POST /api/admin/recover
+ * @desc    Reset credentials for the existing single admin account
+ * @access  Public (Protected by ADMIN_RECOVERY_SECRET and Rate Limiter)
+ */
+export const recoverAdmin = async (req, res) => {
+  const { email, password, confirmPassword, recoverySecret } = req.body || {};
+  const configuredSecret = process.env.ADMIN_RECOVERY_SECRET;
+
+  if (!configuredSecret || Buffer.byteLength(configuredSecret, "utf8") < 32) {
+    return res.status(503).json({
+      success: false,
+      message: "Admin account recovery is not configured with a sufficiently long secret.",
+    });
+  }
+
+  if (typeof recoverySecret !== "string") {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid recovery authorization.",
+    });
+  }
+
+  const suppliedDigest = createHash("sha256").update(recoverySecret).digest();
+  const configuredDigest = createHash("sha256").update(configuredSecret).digest();
+  if (!timingSafeEqual(suppliedDigest, configuredDigest)) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid recovery authorization.",
+    });
+  }
+
+  if (
+    typeof email !== "string"
+    || !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email.trim())
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "A valid email address is required.",
+    });
+  }
+
+  if (typeof password !== "string" || password.length < 8) {
+    return res.status(400).json({
+      success: false,
+      message: "Password must be at least 8 characters long.",
+    });
+  }
+
+  if (password !== confirmPassword) {
+    return res.status(400).json({
+      success: false,
+      message: "Passwords do not match.",
+    });
+  }
+
+  try {
+    const adminCount = await Admin.countDocuments();
+    if (adminCount !== 1) {
+      return res.status(adminCount === 0 ? 404 : 409).json({
+        success: false,
+        message: adminCount === 0
+          ? "No existing admin account was found."
+          : "Recovery is unavailable because more than one admin account exists.",
+      });
+    }
+
+    const admin = await Admin.findOne().select("+tokenVersion");
+    if (!admin) {
+      return res.status(404).json({
+        success: false,
+        message: "No existing admin account was found.",
+      });
+    }
+
+    admin.email = email.trim().toLowerCase();
+    admin.password = password;
+    admin.tokenVersion = (admin.tokenVersion || 0) + 1;
+    await admin.save();
+
+    res.clearCookie("bizmitra_admin_token", getCookieOptions());
+    return res.status(200).json({
+      success: true,
+      message: "Admin credentials updated. Sign in with your new email and password.",
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "The provided email address is already in use.",
+      });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address and password.",
+      });
+    }
+    return res.status(500).json({
+      success: false,
+      message: "Admin credential recovery failed.",
     });
   }
 };

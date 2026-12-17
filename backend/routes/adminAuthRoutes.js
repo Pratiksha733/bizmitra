@@ -4,6 +4,7 @@ import {
   checkSetupStatus,
   setupAdmin,
   loginAdmin,
+  recoverAdmin,
   logoutAdmin,
   getAdminProfile,
 } from "../controllers/adminAuthController.js";
@@ -22,6 +23,7 @@ import {
 import { protectAdmin } from "../middleware/adminAuthMiddleware.js";
 import {
   adminLoginLimiter,
+  adminRecoveryLimiter,
   adminSetupLimiter,
 } from "../middleware/rateLimiter.js";
 
@@ -35,6 +37,9 @@ router.post("/setup", adminSetupLimiter, setupAdmin);
 
 // Admin Login (Protected by Rate Limiter)
 router.post("/login", adminLoginLimiter, loginAdmin);
+
+// Reset credentials for the existing admin (protected by ADMIN_RECOVERY_SECRET)
+router.post("/recover", adminRecoveryLimiter, recoverAdmin);
 
 // Admin Logout
 router.post("/logout", protectAdmin, logoutAdmin);

@@ -100,6 +100,21 @@ export const adminApi = {
   },
 
   /**
+   * Recover access to the existing admin account
+   */
+  async recoverAdmin({ email, password, confirmPassword, recoverySecret }) {
+    const res = await fetch(`${API_BASE_URL}/recover`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ email, password, confirmPassword, recoverySecret }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to recover admin account");
+    return data;
+  },
+
+  /**
    * Admin Logout
    */
   async logoutAdmin() {

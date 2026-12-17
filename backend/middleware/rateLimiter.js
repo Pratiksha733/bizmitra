@@ -62,3 +62,9 @@ export const adminSetupLimiter = createRateLimiter({
   maxAttempts: 5,
   message: "Too many setup attempts.",
 });
+
+export const adminRecoveryLimiter = createRateLimiter({
+  windowMs: 30 * 60 * 1000,
+  maxAttempts: 5,
+  message: "Too many admin recovery attempts.",
+});

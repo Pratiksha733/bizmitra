@@ -7,6 +7,7 @@ import {
   KeyRound, CheckCircle2, RefreshCw
 } from "lucide-react";
 import { useAdmin } from "../../context/AdminContext";
+import { adminApi } from "../../services/adminApi";
 
 export default function AdminLoginPage() {
   const { login, setup, isAuthenticated, loading, backendStatus, setupRequired, refreshAuth } = useAdmin();
@@ -19,6 +20,12 @@ export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
+  // Recovery form
+  const [recoveryEmail, setRecoveryEmail] = useState("");
+  const [recoveryPassword, setRecoveryPassword] = useState("");
+  const [recoveryConfirm, setRecoveryConfirm] = useState("");
+  const [recoverySecret, setRecoverySecret] = useState("");
 
   // Setup form
   const [setupName, setSetupName] = useState("");
@@ -82,6 +89,35 @@ export default function AdminLoginPage() {
       setTimeout(() => navigate("/admin/dashboard", { replace: true }), 1500);
     } catch (err) {
       setErrorMessage(err.message || "Setup failed. Check your Setup Secret.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRecovery = async (e) => {
+    e.preventDefault();
+    setErrorMessage("");
+    if (recoveryPassword !== recoveryConfirm) {
+      setErrorMessage("Passwords do not match.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const result = await adminApi.recoverAdmin({
+        email: recoveryEmail,
+        password: recoveryPassword,
+        confirmPassword: recoveryConfirm,
+        recoverySecret,
+      });
+      setEmail(recoveryEmail);
+      setPassword("");
+      setRecoveryPassword("");
+      setRecoveryConfirm("");
+      setRecoverySecret("");
+      setSuccessMessage(result.message || "Credentials updated. Sign in with your new credentials.");
+      setMode("login");
+    } catch (err) {
+      setErrorMessage(err.message || "Admin account recovery failed.");
     } finally {
       setSubmitting(false);
     }
@@ -190,7 +226,11 @@ export default function AdminLoginPage() {
             Biz<span style={{ color: "#C48792" }}>Mitra</span> Admin
           </h1>
           <p style={{ color: "var(--soft-rose)", fontSize: "0.85rem", marginTop: "5px" }}>
-            {mode === "setup" ? "First-time setup — create your administrator account" : "Authorized administrative portal"}
+            {mode === "setup"
+              ? "First-time setup — create your administrator account"
+              : mode === "recover"
+                ? "Securely update your existing admin credentials"
+                : "Authorized administrative portal"}
           </p>
 
           {/* Mode tabs */}
@@ -247,26 +287,82 @@ export default function AdminLoginPage() {
 
           {/* ── LOGIN FORM ── */}
           {mode === "login" && (
-            <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
+            <>
+              <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
+                <div>
+                  <label style={labelStyle}>Admin Email</label>
+                  <div style={inputWrapStyle}>
+                    <Mail size={16} color="var(--text-light)" />
+                    <input type="email" required placeholder="admin@bizmitra.com" value={email} onChange={e => setEmail(e.target.value)} style={inputStyle} autoComplete="email" />
+                  </div>
+                </div>
+                <div>
+                  <label style={labelStyle}>Password</label>
+                  <div style={inputWrapStyle}>
+                    <Lock size={16} color="var(--text-light)" />
+                    <input type={showPassword ? "text" : "password"} required placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} style={inputStyle} autoComplete="current-password" />
+                    <button type="button" onClick={() => setShowPassword(p => !p)} style={{ background: "none", border: "none", color: "var(--text-light)", cursor: "pointer", padding: "2px", display: "flex" }}>
+                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+                <button type="submit" disabled={submitting || !backendStatus.online} style={{ ...btnPrimary, opacity: (submitting || !backendStatus.online) ? 0.65 : 1, cursor: (submitting || !backendStatus.online) ? "not-allowed" : "pointer" }}>
+                  {submitting ? <><Loader2 size={17} style={{ animation: "spin 1s linear infinite" }} /> Verifying…</> : <><span>Sign In to Admin Console</span><ArrowRight size={16} /></>}
+                </button>
+              </form>
+              <button
+                type="button"
+                onClick={() => { setMode("recover"); setErrorMessage(""); setSuccessMessage(""); }}
+                style={{ display: "block", margin: "1rem auto 0", background: "none", border: "none", color: "#873E50", fontWeight: 700, fontSize: "0.85rem", cursor: "pointer" }}
+              >
+                Forgot admin email or password?
+              </button>
+            </>
+          )}
+
+          {/* ── RECOVERY FORM ── */}
+          {mode === "recover" && (
+            <form onSubmit={handleRecovery} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "10px", padding: "0.75rem 1rem", fontSize: "0.8rem", color: "#92400e" }}>
+                This updates the existing admin account. Enter the private recovery secret configured on the backend.
+              </div>
               <div>
-                <label style={labelStyle}>Admin Email</label>
+                <label style={labelStyle}>New Admin Email</label>
                 <div style={inputWrapStyle}>
                   <Mail size={16} color="var(--text-light)" />
-                  <input type="email" required placeholder="admin@bizmitra.com" value={email} onChange={e => setEmail(e.target.value)} style={inputStyle} autoComplete="email" />
+                  <input type="email" required placeholder="new-admin@bizmitra.com" value={recoveryEmail} onChange={e => setRecoveryEmail(e.target.value)} style={inputStyle} autoComplete="email" />
                 </div>
               </div>
               <div>
-                <label style={labelStyle}>Password</label>
+                <label style={labelStyle}>New Password (min 8 characters)</label>
                 <div style={inputWrapStyle}>
                   <Lock size={16} color="var(--text-light)" />
-                  <input type={showPassword ? "text" : "password"} required placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} style={inputStyle} autoComplete="current-password" />
-                  <button type="button" onClick={() => setShowPassword(p => !p)} style={{ background: "none", border: "none", color: "var(--text-light)", cursor: "pointer", padding: "2px", display: "flex" }}>
-                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
+                  <input type="password" required minLength={8} placeholder="Create a strong password" value={recoveryPassword} onChange={e => setRecoveryPassword(e.target.value)} style={inputStyle} autoComplete="new-password" />
+                </div>
+              </div>
+              <div>
+                <label style={labelStyle}>Confirm New Password</label>
+                <div style={inputWrapStyle}>
+                  <Lock size={16} color="var(--text-light)" />
+                  <input type="password" required placeholder="Repeat new password" value={recoveryConfirm} onChange={e => setRecoveryConfirm(e.target.value)} style={inputStyle} autoComplete="new-password" />
+                </div>
+              </div>
+              <div>
+                <label style={labelStyle}>Admin Recovery Secret</label>
+                <div style={inputWrapStyle}>
+                  <KeyRound size={16} color="var(--text-light)" />
+                  <input type="password" required placeholder="From backend environment variables" value={recoverySecret} onChange={e => setRecoverySecret(e.target.value)} style={inputStyle} autoComplete="off" />
                 </div>
               </div>
               <button type="submit" disabled={submitting || !backendStatus.online} style={{ ...btnPrimary, opacity: (submitting || !backendStatus.online) ? 0.65 : 1, cursor: (submitting || !backendStatus.online) ? "not-allowed" : "pointer" }}>
-                {submitting ? <><Loader2 size={17} style={{ animation: "spin 1s linear infinite" }} /> Verifying…</> : <><span>Sign In to Admin Console</span><ArrowRight size={16} /></>}
+                {submitting ? <><Loader2 size={17} style={{ animation: "spin 1s linear infinite" }} /> Updating credentials…</> : <><span>Recover Admin Account</span><ArrowRight size={16} /></>}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMode("login"); setErrorMessage(""); setSuccessMessage(""); }}
+                style={{ background: "none", border: "none", color: "#873E50", fontWeight: 700, fontSize: "0.85rem", cursor: "pointer" }}
+              >
+                Return to Admin Sign In
               </button>
             </form>
           )}
