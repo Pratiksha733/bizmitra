@@ -14,7 +14,7 @@ import {
 import { useShop } from "../../context/ShopContext";
 import { useUser } from "../../context/UserContext";
 import { useProducts } from "../../context/ProductContext";
-import { PRODUCTS as FALLBACK_PRODUCTS, CATEGORIES as FALLBACK_CATEGORIES } from "../../data/products";
+import { CATEGORIES as FALLBACK_CATEGORIES } from "../../data/products";
 
 export default function Navbar() {
   const { cartCount, wishlistCount, openAuthModal } = useShop();
@@ -22,7 +22,7 @@ export default function Navbar() {
   const { products: dynamicProducts, categories: dynamicCategories } = useProducts();
   const navigate = useNavigate();
 
-  const catalog = dynamicProducts && dynamicProducts.length > 0 ? dynamicProducts : FALLBACK_PRODUCTS;
+  const catalog = dynamicProducts;
   const categoriesList = dynamicCategories && dynamicCategories.length > 0 ? dynamicCategories : FALLBACK_CATEGORIES;
 
   const [searchTerm, setSearchTerm] = useState("");

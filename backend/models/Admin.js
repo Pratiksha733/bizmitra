@@ -34,6 +34,12 @@ const adminSchema = new mongoose.Schema(
       default: "admin",
       immutable: true, // Cannot be changed to any other role
     },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+      select: false,
+    },
     // Single-Admin Enforcement: Unique index on a constant field ensures MongoDB physically rejects any 2nd admin
     adminSlot: {
       type: String,

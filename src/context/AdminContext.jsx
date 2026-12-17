@@ -92,10 +92,13 @@ export const AdminProvider = ({ children }) => {
   };
 
   const logout = async () => {
-    try { await adminApi.logoutAdmin(); } catch {}
-    try { localStorage.removeItem("bizmitra_admin_jwt"); } catch {}
-    setAdmin(null);
-    setToken(null);
+    try {
+      await adminApi.logoutAdmin();
+    } finally {
+      try { localStorage.removeItem("bizmitra_admin_jwt"); } catch {}
+      setAdmin(null);
+      setToken(null);
+    }
   };
 
   return (

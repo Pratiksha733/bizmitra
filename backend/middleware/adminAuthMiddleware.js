@@ -1,5 +1,6 @@
 // backend/middleware/adminAuthMiddleware.js
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import { Admin } from "../models/Admin.js";
 
 /**
@@ -33,31 +34,9 @@ export const protectAdmin = async (req, res, next) => {
     });
   }
 
+  let decoded;
   try {
-    // Verify JWT
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    // Verify token claims
-    if (!decoded || !decoded.id || decoded.role !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "Forbidden. Token is not authorized for administrative access.",
-      });
-    }
-
-    // Verify admin still exists in MongoDB Atlas
-    const admin = await Admin.findById(decoded.id).select("-password -adminSlot");
-
-    if (!admin) {
-      return res.status(401).json({
-        success: false,
-        message: "The admin account associated with this session no longer exists.",
-      });
-    }
-
-    // Attach admin to request object
-    req.admin = admin;
-    next();
+    decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
   } catch (error) {
     if (error.name === "TokenExpiredError") {
       return res.status(401).json({
@@ -65,10 +44,52 @@ export const protectAdmin = async (req, res, next) => {
         message: "Admin session expired. Please log in again.",
       });
     }
-
     return res.status(401).json({
       success: false,
       message: "Invalid authorization token.",
+    });
+  }
+
+  if (
+    !decoded
+    || typeof decoded.id !== "string"
+    || !mongoose.isObjectIdOrHexString(decoded.id)
+    || !Number.isFinite(decoded.exp)
+    || (decoded.tokenVersion !== undefined
+      && (!Number.isSafeInteger(decoded.tokenVersion) || decoded.tokenVersion < 0))
+    || decoded.role !== "admin"
+  ) {
+    return res.status(decoded?.role && decoded.role !== "admin" ? 403 : 401).json({
+      success: false,
+      message: decoded?.role && decoded.role !== "admin"
+        ? "Forbidden. Token is not authorized for administrative access."
+        : "Invalid authorization token.",
+    });
+  }
+
+  try {
+    const admin = await Admin.findById(decoded.id)
+      .select("-password -adminSlot +tokenVersion");
+    if (!admin) {
+      return res.status(401).json({
+        success: false,
+        message: "The admin account associated with this session no longer exists.",
+      });
+    }
+    if ((decoded.tokenVersion ?? 0) !== (admin.tokenVersion ?? 0)) {
+      return res.status(401).json({
+        success: false,
+        message: "Admin session is no longer valid. Please log in again.",
+      });
+    }
+
+    req.admin = admin;
+    return next();
+  } catch (error) {
+    console.error("[Admin Authentication Error]:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to verify your admin session right now.",
     });
   }
 };

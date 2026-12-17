@@ -409,7 +409,7 @@ export const updateAdminProduct = async (req, res) => {
     const product = await Product.findOneAndUpdate(
       { id: productId },
       { $set: parsed.value },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean({ flattenMaps: true });
     return res.status(200).json({ success: true, product });
   } catch (error) {
@@ -505,7 +505,7 @@ export const updateAdminOrderStatus = async (req, res) => {
     const order = await Order.findByIdAndUpdate(
       req.params.orderId,
       { $set: { orderStatus } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
     if (!order) return res.status(404).json({ success: false, message: "Order not found." });
     return res.status(200).json({ success: true, order: serializeOrder(order) });

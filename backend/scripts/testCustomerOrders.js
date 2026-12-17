@@ -82,10 +82,11 @@ const requestJson = async (baseUrl, path, token, options = {}) => {
 };
 
 const run = async () => {
-  if (!process.env.MONGO_URI || !jwtSecret || Buffer.byteLength(jwtSecret, "utf8") < 32) {
+  const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
+  if (!mongoUri || !jwtSecret || Buffer.byteLength(jwtSecret, "utf8") < 32) {
     throw new Error("A configured MongoDB URI and 32-byte JWT secret are required for order API tests.");
   }
-  await mongoose.connect(process.env.MONGO_URI, {
+  await mongoose.connect(mongoUri, {
     dbName: "bizmitra",
     serverSelectionTimeoutMS: 10000,
   });

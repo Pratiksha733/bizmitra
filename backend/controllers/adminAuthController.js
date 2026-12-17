@@ -7,11 +7,12 @@ import { Admin } from "../models/Admin.js";
  * @param {string} adminId
  * @param {string} role
  */
-const generateToken = (adminId, role) => {
+const generateToken = (adminId, role, tokenVersion) => {
   return jwt.sign(
     {
       id: adminId,
       role: role || "admin",
+      tokenVersion,
     },
     process.env.JWT_SECRET,
     {
@@ -119,7 +120,7 @@ export const setupAdmin = async (req, res) => {
     await admin.save();
 
     // 5. Generate secure JWT token
-    const token = generateToken(admin._id, admin.role);
+    const token = generateToken(admin._id, admin.role, admin.tokenVersion);
 
     // 6. Set HttpOnly cookie
     res.cookie("bizmitra_admin_token", token, getCookieOptions());
@@ -163,7 +164,8 @@ export const loginAdmin = async (req, res) => {
     }
 
     // Query admin explicitly requesting password field for verification
-    const admin = await Admin.findOne({ email: email.trim().toLowerCase() }).select("+password");
+    const admin = await Admin.findOne({ email: email.trim().toLowerCase() })
+      .select("+password +tokenVersion");
 
     // Generic error message for security (prevent email enumeration)
     const invalidCredentialsMessage = "Invalid administrative credentials.";
@@ -193,7 +195,7 @@ export const loginAdmin = async (req, res) => {
     }
 
     // Generate JWT token
-    const token = generateToken(admin._id, admin.role);
+    const token = generateToken(admin._id, admin.role, admin.tokenVersion);
 
     // Set HttpOnly cookie
     res.cookie("bizmitra_admin_token", token, getCookieOptions());
@@ -217,12 +219,21 @@ export const loginAdmin = async (req, res) => {
  * @desc    Clear admin session cookie
  * @access  Public
  */
-export const logoutAdmin = (req, res) => {
-  res.clearCookie("bizmitra_admin_token", getCookieOptions());
-  return res.status(200).json({
-    success: true,
-    message: "Admin logged out successfully.",
-  });
+export const logoutAdmin = async (req, res) => {
+  try {
+    await Admin.updateOne({ _id: req.admin._id }, { $inc: { tokenVersion: 1 } });
+    res.clearCookie("bizmitra_admin_token", getCookieOptions());
+    return res.status(200).json({
+      success: true,
+      message: "Admin logged out successfully.",
+    });
+  } catch (error) {
+    console.error("[Admin Logout Error]:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Admin logout failed.",
+    });
+  }
 };
 
 /**

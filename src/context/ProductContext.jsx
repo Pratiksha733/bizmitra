@@ -1,7 +1,7 @@
 // src/context/ProductContext.jsx
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { productApi } from "../services/productApi";
-import { PRODUCTS as fallbackProducts, CATEGORIES as fallbackCategories } from "../data/products";
+import { CATEGORIES as fallbackCategories } from "../data/products";
 
 const ProductContext = createContext();
 
@@ -18,11 +18,7 @@ export const ProductProvider = ({ children }) => {
     try {
       // 1. Fetch live products from backend
       const prodRes = await productApi.getProducts();
-      if (prodRes.success && Array.isArray(prodRes.products) && prodRes.products.length > 0) {
-        setProducts(prodRes.products);
-      } else {
-        setProducts(fallbackProducts);
-      }
+      setProducts(prodRes.success && Array.isArray(prodRes.products) ? prodRes.products : []);
 
       // 2. Fetch categories from backend
       try {
@@ -36,10 +32,10 @@ export const ProductProvider = ({ children }) => {
         setCategories(fallbackCategories);
       }
     } catch (err) {
-      console.warn("[BizMitra] Backend catalog unreachable, falling back to cached catalog:", err.message);
-      setProducts(fallbackProducts);
+      console.warn("[BizMitra] Backend catalog unavailable:", err.message);
+      setProducts([]);
       setCategories(fallbackCategories);
-      setError("Unable to connect to live database. Serving cached catalogue.");
+      setError("Unable to connect to the live database. The product catalogue is unavailable.");
     } finally {
       setLoading(false);
     }
@@ -72,9 +68,8 @@ export const ProductProvider = ({ children }) => {
       }
     } catch (err) {
       console.warn(`[BizMitra] Failed to fetch product ${id} from backend:`, err.message);
+      throw err;
     }
-    // Fallback search in local state
-    return products.find((p) => String(p.id) === String(id) || String(p._id) === String(id)) || null;
   };
 
   return (

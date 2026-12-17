@@ -87,15 +87,16 @@ app.get("/api/health", (req, res) => {
     3: "Disconnecting",
   };
 
-  return res.status(200).json({
-    status: "ok",
+  const connected = dbState === 1;
+  return res.status(connected ? 200 : 503).json({
+    status: connected ? "ok" : "degraded",
     service: "BizMitra E-Commerce Backend",
     timestamp: new Date().toISOString(),
     database: {
       status: dbStateMap[dbState] || "Unknown",
-      connected: dbState === 1,
-      cluster: "Cluster0",
-      dbName: mongoose.connection.name || "bizmitra",
+      connected,
+      host: mongoose.connection.host || null,
+      dbName: mongoose.connection.name || null,
     },
   });
 });
@@ -120,10 +121,22 @@ app.use((req, res) => {
 app.use((err, req, res, _next) => {
   console.error(`[Server Error]:`, err);
 
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  const errorStatus = Number(err.status || err.statusCode);
+  const statusCode = Number.isInteger(errorStatus) && errorStatus >= 400 && errorStatus <= 599
+    ? errorStatus
+    : res.statusCode === 200
+      ? 500
+      : res.statusCode;
+  const message = err.type === "entity.parse.failed"
+    ? "Request body contains invalid JSON."
+    : err.type === "entity.too.large"
+      ? "Request body is too large."
+      : statusCode >= 500 && process.env.NODE_ENV === "production"
+        ? "Internal Server Error"
+        : err.message || "Internal Server Error";
   return res.status(statusCode).json({
     success: false,
-    message: err.message || "Internal Server Error",
+    message,
     stack: process.env.NODE_ENV === "production" ? undefined : err.stack,
   });
 });
@@ -132,6 +145,10 @@ app.use((err, req, res, _next) => {
 const startServer = async () => {
   try {
     console.log("[BizMitra] Initializing server...");
+    if (typeof process.env.JWT_SECRET !== "string"
+      || Buffer.byteLength(process.env.JWT_SECRET, "utf8") < 32) {
+      throw new Error("JWT_SECRET must be configured with at least 32 random bytes.");
+    }
     await connectDB();
 
     app.listen(PORT, () => {
@@ -147,7 +164,7 @@ const startServer = async () => {
     console.error("❌ CRITICAL: Backend failed to start.");
     console.error(`Reason: ${error.message}`);
     console.error("The server will not accept API requests without a working MongoDB Atlas connection.");
-    console.error("Please verify MONGO_URI in backend/.env.");
+    console.error("Please verify MONGODB_URI in the backend environment.");
     console.error("==========================================\n");
     process.exit(1);
   }

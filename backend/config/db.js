@@ -3,14 +3,14 @@ import mongoose from "mongoose";
 
 /**
  * Reusable MongoDB Atlas connection manager.
- * Connects to the 'bizmitra' database using the MONGO_URI environment variable.
+ * Connects to the 'bizmitra' database using MONGODB_URI (or legacy MONGO_URI).
  */
 export const connectDB = async () => {
-  const uri = process.env.MONGO_URI;
+  const uri = process.env.MONGODB_URI || process.env.MONGO_URI;
 
-  if (!uri || uri.includes("YOUR_USERNAME") || uri.includes("YOUR_PASSWORD")) {
+  if (!uri || uri.includes("<username>") || uri.includes("<password>") || uri.includes("YOUR_USERNAME") || uri.includes("YOUR_PASSWORD")) {
     throw new Error(
-      "Missing or invalid MONGO_URI in backend/.env. Please paste your MongoDB Atlas connection string."
+      "Missing or invalid MONGODB_URI in the backend environment. Set it to the MongoDB Atlas connection string."
     );
   }
 

@@ -10,7 +10,7 @@ import {
   ArrowRight,
   CheckCircle2
 } from "lucide-react";
-import { CATEGORIES as FALLBACK_CATEGORIES, PRODUCTS as FALLBACK_PRODUCTS } from "../data/products";
+import { CATEGORIES as FALLBACK_CATEGORIES } from "../data/products";
 import { useProducts } from "../context/ProductContext";
 
 const ICON_MAP = {
@@ -24,7 +24,7 @@ const ICON_MAP = {
 export default function CategoriesPage() {
   const { categories, products } = useProducts();
   const displayCategories = categories && categories.length > 0 ? categories : FALLBACK_CATEGORIES;
-  const displayProducts = products && products.length > 0 ? products : FALLBACK_PRODUCTS;
+  const displayProducts = products;
 
   return (
     <div style={{ padding: "2.5rem 0 4.5rem 0", background: "var(--bg-main)", minHeight: "85vh" }}>

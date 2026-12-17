@@ -103,14 +103,14 @@ export const adminApi = {
    * Admin Logout
    */
   async logoutAdmin() {
-    try {
-      await fetch(`${API_BASE_URL}/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch (err) {
-      console.error("Logout request failed:", err);
-    }
+    const res = await fetch(`${API_BASE_URL}/logout`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Admin logout failed.");
+    return data;
   },
 
   /**

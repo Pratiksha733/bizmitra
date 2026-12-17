@@ -37,7 +37,7 @@ router.post("/setup", adminSetupLimiter, setupAdmin);
 router.post("/login", adminLoginLimiter, loginAdmin);
 
 // Admin Logout
-router.post("/logout", logoutAdmin);
+router.post("/logout", protectAdmin, logoutAdmin);
 
 // Protected Admin Profile route
 router.get("/me", protectAdmin, getAdminProfile);

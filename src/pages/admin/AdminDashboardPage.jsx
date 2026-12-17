@@ -18,6 +18,7 @@ import {
   ArrowUpRight
 } from "lucide-react";
 import { useAdmin } from "../../context/AdminContext";
+import { useShop } from "../../context/ShopContext";
 import { adminApi } from "../../services/adminApi";
 import AdminCustomerManagement from "../../components/admin/AdminCustomerManagement";
 import AdminOrderManagement from "../../components/admin/AdminOrderManagement";
@@ -25,6 +26,7 @@ import AdminProductManagement from "../../components/admin/AdminProductManagemen
 
 export default function AdminDashboardPage() {
   const { admin, logout } = useAdmin();
+  const { showToast } = useShop();
   const navigate = useNavigate();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -72,8 +74,13 @@ export default function AdminDashboardPage() {
 
   const handleLogout = async () => {
     setLoggingOut(true);
-    await logout();
-    navigate("/admin/login");
+    try {
+      await logout();
+    } catch (error) {
+      showToast(error.message || "Admin logout failed. Please retry.", "error");
+    } finally {
+      navigate("/admin/login");
+    }
   };
 
   return (
